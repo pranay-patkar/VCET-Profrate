@@ -3,7 +3,7 @@ import sqlite3
 import os
 
 app = Flask(__name__)
-app.secret_key = 'vcet_production_secret_key' # Added for session management
+app.secret_key = 'vcet_production_secret_key'
 DB_FILE = 'professors.db'
 
 # ==========================================
@@ -19,16 +19,18 @@ def init_db():
         CREATE TABLE IF NOT EXISTS professors (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
-            department TEXT NOT NULL
+            department TEXT NOT NULL,
+            bio TEXT
         )
     ''')
-    # Table for Reviews
+    # Table for Reviews (Updated with 'faculty_reply' column)
     c.execute('''
         CREATE TABLE IF NOT EXISTS reviews (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             professor_id INTEGER NOT NULL,
             rating INTEGER NOT NULL,
-            comment TEXT,
+            qualities TEXT,
+            faculty_reply TEXT,
             FOREIGN KEY (professor_id) REFERENCES professors (id)
         )
     ''')
@@ -36,63 +38,64 @@ def init_db():
     # Check if we need to seed the database with mock data
     c.execute('SELECT COUNT(*) FROM professors')
     if c.fetchone()[0] == 0:
-        print("Seeding database with mock professors and reviews...")
+        print("Seeding database with mock professors, bios, and reviews...")
         
         mock_professors = [
-            ('Prachee Shah', 'Python / FE'),
-            ('Anahita Pereira', 'Engg Math / FE'),
-            ('Beauty Ansari', 'Chemistry / FE'),
-            ('Kavita Churi', 'Physics / FE'),
-            ('Dipak Chaudari', 'Engg Graphics / FE'),
-            ('Raunak Joshi', 'Program Core Course / FE'),
-            ('Aashi Cynth', 'IKS'),
-            ('Mayur Gohil', 'Maths'),
-            ('Ganesh Maurya', 'Maths'),
-            ("Tanya D'Souza", 'IKS'),
-            ('Gloria Collaco', 'IKS'),
-            ('Sampada Pimpde', 'Basic Electrical Engineering'),
-            ('Vaishnavi Gurav', 'Physics'),
-            ('R. Naik', 'Chemistry')
+            ('Prachee Shah', 'Python / FE', 'A passionate software engineer turned educator, Prachee specializes in Python programming and modern frontend frameworks, bringing industry-standard coding practices into the classroom.'),
+            ('Anahita Pereira', 'Engg Math / FE', 'With a master\'s degree in Applied Mathematics, Anahita focuses on making complex calculus and linear algebra accessible to first-year engineering students.'),
+            ('Beauty Ansari', 'Chemistry / FE', 'An expert in organic chemistry, Beauty combines theoretical knowledge with rigorous laboratory practices to give students a strong foundation in chemical engineering principles.'),
+            ('Kavita Churi', 'Physics / FE', 'Kavita brings the fascinating world of quantum mechanics and classical physics to life through practical demonstrations and real-world engineering applications.'),
+            ('Dipak Chaudari', 'Engg Graphics / FE', 'A veteran in mechanical drafting, Dipak helps students develop essential spatial visualization skills using both traditional drafting techniques and modern CAD software.'),
+            ('Raunak Joshi', 'Program Core Course / FE', 'Dedicated to building strong foundational programming skills, Raunak emphasizes logical thinking and algorithmic problem-solving for incoming computer science students.'),
+            ('Aashi Cynth', 'IKS', 'A researcher in ancient Indian sciences, Aashi bridges the gap between traditional wisdom and modern engineering practices through her engaging Indian Knowledge Systems lectures.'),
+            ('Mayur Gohil', 'Maths', 'Specializing in discrete mathematics and probability, Mayur provides a rigorous mathematical framework essential for advanced computational engineering concepts.'),
+            ('Ganesh Maurya', 'Maths', 'Known for his highly methodical teaching style, Ganesh helps students master differential equations and numerical methods required for complex engineering analysis.'),
+            ("Tanya D'Souza", 'IKS', 'Tanya explores the rich history of Indian metallurgy, architecture, and mathematics, inspiring students with the technological achievements of ancient India.'),
+            ('Gloria Collaco', 'IKS', 'Focusing on the philosophical and scientific heritage of India, Gloria encourages students to draw inspiration from historical innovations for modern problem-solving.'),
+            ('Sampada Pimpde', 'Basic Electrical Engineering', 'An experienced electrical engineer, Sampada breaks down complex circuit theories and electromagnetism into easily digestible concepts for first-year students.'),
+            ('Vaishnavi Gurav', 'Physics', 'Passionate about applied physics, Vaishnavi bridges the gap between theoretical physics concepts and their practical applications in modern semiconductor technology.'),
+            ('R. Naik', 'Chemistry', 'With a deep focus on physical chemistry and materials science, R. Naik prepares students for advanced studies in engineering materials and manufacturing processes.')
         ]
-        c.executemany('INSERT INTO professors (name, department) VALUES (?, ?)', mock_professors)
+        c.executemany('INSERT INTO professors (name, department, bio) VALUES (?, ?, ?)', mock_professors)
         
+        # Adding some mock reviews with and without faculty replies
         mock_reviews = [
-            (1, 5, 'Incredible Python instructor! Makes frontend concepts very easy to understand.'),
-            (1, 5, 'Best professor! You must take her classes.'),
-            (1, 4, 'Very helpful with Python logic. Assignments are tough but fair.'),
-            (1, 5, 'Clear explanation of loops and functions.'),
-            (2, 4, 'Teaches engineering mathematics very thoroughly. Practice the tutorials!'),
-            (2, 5, 'Her calculus explanations are top-notch.'),
-            (2, 3, 'Exams are a bit tough, but she gives step marking.'),
-            (2, 5, 'Makes complex matrices easy to understand.'),
-            (3, 4, 'Good chemistry labs. Read the manual before class.'),
-            (3, 3, 'Lectures are a bit fast, but she helps during office hours.'),
-            (3, 5, 'Very sweet and approachable. Explains molecular structures well.'),
-            (3, 4, 'Gives good notes for organic chemistry topics.'),
-            (4, 5, 'Explains physics concepts beautifully with real-world examples.'),
-            (4, 4, 'Solves numerical problems step-by-step in class.'),
-            (4, 5, 'Best physics teacher! Makes quantum mechanics interesting.'),
-            (5, 5, 'Engineering graphics finally makes sense! Very patient with drawing techniques.'),
-            (5, 4, 'Strict on dimensions and neatness, but you learn a lot.'),
-            (5, 5, 'Helped me master AutoCAD and manual drafting.'),
-            (5, 3, 'Lots of assignments, but your visualization skills improve.'),
-            (6, 5, 'Good foundation for core programming concepts.'),
-            (6, 4, 'Tough grader, but very fair and knowledgeable.'),
-            (6, 5, 'His teaching style keeps you from falling asleep in morning classes.'),
-            (6, 5, 'PCC became my favorite subject because of him.'),
-            (7, 5, 'Fascinating facts about Indian Knowledge Systems!'),
-            (7, 4, 'Very engaging and culturally enriching lectures.'),
-            (7, 5, 'Gives historical context missing in other courses.'),
-            (7, 5, 'Assignments are interesting and research-based.'),
-            (8, 5, 'Solves maths problems very easily.'),
-            (9, 4, 'Ganesh sir\'s classes are very informative.'),
-            (10, 5, 'Has very deep knowledge in IKS.'),
-            (11, 4, 'Gloria madam\'s classes are very interactive.'),
-            (12, 5, 'Explains BEE concepts very thoroughly.'),
-            (13, 5, 'Makes physics very easy to understand practically.'),
-            (14, 4, 'Good lab experience in Chemistry.')
+            (1, 5, 'Informative, Helpful, Clear Explanations', 'Thank you! Im so glad the frontend concepts are making sense to you.'),
+            (1, 5, 'Accessible, Engaging', None),
+            (1, 4, 'Tough Grader, Helpful', 'The tough assignments pay off in the end. Keep up the good work!'),
+            (1, 5, 'Clear Explanations', None),
+            (2, 4, 'Informative, Tough Grader', None),
+            (2, 5, 'Clear Explanations', None),
+            (2, 3, 'Tough Grader', 'Mathematics requires rigorous testing, but I always ensure the grading is fair.'),
+            (2, 5, 'Helpful, Clear Explanations', None),
+            (3, 4, 'Informative', None),
+            (3, 3, 'Accessible', None),
+            (3, 5, 'Accessible, Helpful', None),
+            (3, 4, 'Informative', None),
+            (4, 5, 'Clear Explanations, Engaging', None),
+            (4, 4, 'Helpful', None),
+            (4, 5, 'Engaging, Inspiring', None),
+            (5, 5, 'Accessible, Helpful', None),
+            (5, 4, 'Strict Attendance, Tough Grader', None),
+            (5, 5, 'Helpful', None),
+            (5, 3, 'Tough Grader', None),
+            (6, 5, 'Informative', None),
+            (6, 4, 'Tough Grader, Fair', None),
+            (6, 5, 'Engaging', None),
+            (6, 5, 'Inspiring', None),
+            (7, 5, 'Informative, Engaging', None),
+            (7, 4, 'Engaging', None),
+            (7, 5, 'Informative', None),
+            (7, 5, 'Inspiring, Clear Explanations', None),
+            (8, 5, 'Helpful, Clear Explanations', None),
+            (9, 4, 'Informative', None),
+            (10, 5, 'Informative, Inspiring', None),
+            (11, 4, 'Engaging, Accessible', None),
+            (12, 5, 'Clear Explanations, Helpful', None),
+            (13, 5, 'Accessible, Clear Explanations', None),
+            (14, 4, 'Informative', None)
         ]
-        c.executemany('INSERT INTO reviews (professor_id, rating, comment) VALUES (?, ?, ?)', mock_reviews)
+        c.executemany('INSERT INTO reviews (professor_id, rating, qualities, faculty_reply) VALUES (?, ?, ?, ?)', mock_reviews)
         
     conn.commit()
     conn.close()
@@ -100,14 +103,14 @@ def init_db():
 def get_db_connection():
     """Helper function to get a database connection."""
     conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row # This allows accessing columns by name
+    conn.row_factory = sqlite3.Row
     return conn
 
 # ==========================================
 # HTML TEMPLATES (Embedded with Tailwind CSS)
 # ==========================================
 
-# Base HTML layout reused across pages
+# Base HTML layout
 BASE_HTML = """
 <!DOCTYPE html>
 <html lang="en">
@@ -144,7 +147,6 @@ BASE_HTML = """
     </script>
 </head>
 <body class="bg-retroBeige dark:bg-darkBg text-retroDark dark:text-darkText min-h-screen font-sans transition-colors duration-200 selection:bg-accentRed selection:text-white">
-    <!-- Retro Poster Top Bar -->
     <nav class="max-w-6xl mx-auto px-6 pt-8 pb-4 flex justify-between items-start text-xs md:text-sm font-semibold tracking-tight">
         <div class="w-1/3">Brought to you by VCET</div>
         <div class="w-1/3 text-center opacity-60">{% if session.get('role') %} @{{ session.get('role') | upper }} {% else %} @profrate {% endif %}</div>
@@ -197,7 +199,7 @@ LOGIN_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
             <div class="mt-12 text-xs font-semibold tracking-wide space-y-3 opacity-75 border border-retroDark/20 dark:border-darkText/20 p-6">
                 <p class="uppercase font-bold mb-4">Demo Credentials:</p>
                 <p>Student Account: <br/><span class="text-accentRed font-black text-sm">student@vcet.edu.in</span></p>
-                <p class="mt-2">Faculty Account (View-Only): <br/><span class="text-accentRed font-black text-sm">faculty@vcet.edu.in</span></p>
+                <p class="mt-2">Faculty Account (Interaction Mode): <br/><span class="text-accentRed font-black text-sm">faculty@vcet.edu.in</span></p>
             </div>
         </div>
     </div>
@@ -215,22 +217,21 @@ HOME_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
     </div>
 
     <div class="flex flex-col lg:flex-row gap-12 items-start mb-16">
-        <!-- Abstract shape & desc left -->
-        <div class="hidden lg:block w-32 flex-shrink-0">
-            <svg viewBox="0 0 100 100" fill="currentColor" class="w-16 h-16 text-accentRed">
-                <path d="M50 0 C50 25 25 50 0 50 C25 50 50 75 50 100 C50 75 75 50 100 50 C75 50 50 25 50 0 Z"></path>
-            </svg>
-            <p class="mt-12 text-sm leading-relaxed font-medium"><b>CONCEPT:</b> Blends optimism and memory — design that dreams forward while looking back.</p>
-            <p class="mt-6 text-sm leading-relaxed font-medium"><b>PERFECT FOR:</b> Students sharing insights, navigating academics, planning futures.</p>
-        </div>
-
         <div class="flex-grow w-full">
-            <div class="flex flex-col md:flex-row justify-between items-end mb-8 border-b-2 border-retroDark dark:border-darkText pb-4 gap-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 border-b-2 border-retroDark dark:border-darkText pb-4 gap-4">
                 <h2 class="text-2xl font-black uppercase tracking-tight">Directory</h2>
-                <form method="GET" action="/" class="flex w-full md:w-auto">
-                    <input type="text" name="search" value="{{ search }}" placeholder="SEARCH..." 
-                           class="px-3 py-1 bg-transparent border-b-2 border-retroDark dark:border-darkText focus:outline-none focus:border-accentRed font-bold uppercase placeholder-retroDark/40 dark:placeholder-darkText/40 w-full md:w-48 text-sm transition-colors">
-                    <button type="submit" class="font-bold uppercase tracking-widest ml-4 hover:text-accentRed transition">GO</button>
+                <form method="GET" action="/" class="flex flex-wrap w-full md:w-auto gap-4 items-end">
+                    <select name="department" class="px-3 py-1 bg-transparent border-b-2 border-retroDark dark:border-darkText focus:outline-none focus:border-accentRed font-bold uppercase text-sm transition-colors cursor-pointer" onchange="this.form.submit()">
+                        <option value="" class="text-black">ALL SUBJECTS</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept }}" class="text-black" {% if dept == selected_department %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="flex w-full md:w-auto">
+                        <input type="text" name="search" value="{{ search }}" placeholder="SEARCH..." 
+                               class="px-3 py-1 bg-transparent border-b-2 border-retroDark dark:border-darkText focus:outline-none focus:border-accentRed font-bold uppercase placeholder-retroDark/40 dark:placeholder-darkText/40 w-full md:w-48 text-sm transition-colors">
+                        <button type="submit" class="font-bold uppercase tracking-widest ml-4 hover:text-accentRed transition">GO</button>
+                    </div>
                 </form>
             </div>
 
@@ -265,14 +266,28 @@ HOME_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
                         <label class="block text-xs font-bold uppercase tracking-widest mb-2 opacity-80">Name</label>
                         <input type="text" name="name" required class="w-full px-3 py-2 bg-transparent border border-retroBeige/30 dark:border-darkBg/30 focus:outline-none focus:border-accentRed font-bold">
                     </div>
-                    <div class="mb-8">
+                    <div class="mb-4">
                         <label class="block text-xs font-bold uppercase tracking-widest mb-2 opacity-80">Department</label>
                         <input type="text" name="department" required class="w-full px-3 py-2 bg-transparent border border-retroBeige/30 dark:border-darkBg/30 focus:outline-none focus:border-accentRed font-bold uppercase">
+                    </div>
+                    <div class="mb-8">
+                        <label class="block text-xs font-bold uppercase tracking-widest mb-2 opacity-80">Short Bio</label>
+                        <textarea name="bio" rows="3" placeholder="Briefly describe what they teach..." class="w-full px-3 py-2 bg-transparent border border-retroBeige/30 dark:border-darkBg/30 focus:outline-none focus:border-accentRed font-medium text-sm"></textarea>
                     </div>
                     <button type="submit" class="w-full bg-accentRed text-white font-black uppercase tracking-widest py-3 hover:bg-white hover:text-accentRed transition-colors">
                         Submit
                     </button>
                 </form>
+            </div>
+        {% elif session.get('role') == 'faculty' %}
+            <!-- Faculty Alternate Interface Block -->
+            <div class="w-full lg:w-80 flex-shrink-0 bg-accentRed text-white p-8 shadow-xl">
+                <h2 class="text-2xl font-black uppercase tracking-tighter mb-4">Faculty Portal</h2>
+                <p class="text-sm font-semibold opacity-90 leading-relaxed mb-8">Welcome to the faculty administration panel. You can browse through the directory and respond to student feedback directly on your profile pages.</p>
+                <div class="pt-6 border-t-2 border-white/30 flex justify-between items-center text-xs font-bold tracking-widest uppercase">
+                    <span>System Status:</span>
+                    <span class="bg-white text-accentRed px-2 py-1">ACTIVE</span>
+                </div>
             </div>
         {% endif %}
     </div>
@@ -289,10 +304,15 @@ PROF_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
     {% if professor %}
         <div class="flex flex-col lg:flex-row gap-12 items-start mb-16">
             <div class="flex-grow">
-                <h1 class="text-6xl md:text-[6rem] lg:text-[7rem] font-black tracking-tighter uppercase leading-[0.85] break-words">{{ professor.name }}</h1>
+                <h1 class="text-5xl md:text-[5rem] lg:text-[6rem] font-black tracking-tighter uppercase leading-[0.85] break-words">{{ professor.name }}</h1>
                 <p class="text-xl font-bold uppercase tracking-widest mt-6 text-accentRed">{{ professor.department }}</p>
+                {% if professor.bio %}
+                    <div class="mt-8 border-l-2 border-retroDark dark:border-darkText pl-4 max-w-2xl">
+                        <p class="text-sm md:text-base font-semibold opacity-80 leading-relaxed">{{ professor.bio }}</p>
+                    </div>
+                {% endif %}
             </div>
-            <div class="flex-shrink-0 text-right lg:text-left">
+            <div class="flex-shrink-0 text-right lg:text-left mt-8 lg:mt-0">
                 <div class="text-[5rem] md:text-[8rem] font-black leading-none tracking-tighter">
                     {{ avg_rating if avg_rating else '-' }}
                 </div>
@@ -314,7 +334,7 @@ PROF_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
                     <div class="bg-accentRed text-white p-8">
                         <h2 class="text-2xl font-black uppercase tracking-tighter mb-6">SUBMIT RATING</h2>
                         <form method="POST" action="/professor/{{ professor.id }}">
-                            <div class="mb-4">
+                            <div class="mb-6">
                                 <label class="block text-xs font-bold uppercase tracking-widest mb-2 opacity-90">SCORE</label>
                                 <select name="rating" required class="w-full px-3 py-2 bg-transparent border-2 border-white focus:outline-none focus:bg-white focus:text-accentRed font-bold appearance-none">
                                     <option value="5" class="text-black">5 - EXCELLENT</option>
@@ -324,35 +344,94 @@ PROF_TEMPLATE = BASE_HTML.replace('{% block content %}{% endblock %}', """
                                     <option value="1" class="text-black">1 - AWFUL</option>
                                 </select>
                             </div>
-                            <div class="mb-6">
-                                <label class="block text-xs font-bold uppercase tracking-widest mb-2 opacity-90">REVIEW</label>
-                                <textarea name="comment" required rows="4" class="w-full px-3 py-2 bg-transparent border-2 border-white focus:outline-none focus:bg-white focus:text-accentRed font-bold placeholder-white/50" placeholder="Type here..."></textarea>
+                            <div class="mb-8">
+                                <label class="block text-xs font-bold uppercase tracking-widest mb-4 opacity-90">QUALITIES (Select applicable)</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold uppercase">
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Informative" class="accent-white w-4 h-4"> Informative</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Helpful" class="accent-white w-4 h-4"> Helpful</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Engaging" class="accent-white w-4 h-4"> Engaging</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Tough Grader" class="accent-white w-4 h-4"> Tough Grader</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Clear Explanations" class="accent-white w-4 h-4"> Clear Explanations</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="qualities" value="Accessible" class="accent-white w-4 h-4"> Accessible</label>
+                                </div>
                             </div>
                             <button type="submit" class="w-full bg-white text-accentRed font-black text-lg uppercase tracking-widest px-4 py-3 hover:bg-black hover:text-white hover:border-black transition border-2 border-white">
                                 POST
                             </button>
                         </form>
                     </div>
-                {% else %}
-                    <div class="p-6 border-2 border-retroDark/20 dark:border-darkText/20 bg-retroDark/5 dark:bg-white/5">
-                        <p class="font-black uppercase text-accentRed mb-2">FACULTY MODE</p>
-                        <p class="text-sm font-semibold opacity-80">Rating submissions and profile creations are disabled for faculty accounts to maintain integrity.</p>
+                {% elif session.get('role') == 'faculty' %}
+                    <!-- Faculty sidebar panel -->
+                    <div class="p-6 border-2 border-accentRed bg-accentRed/5">
+                        <p class="font-black uppercase text-accentRed mb-2 text-xl tracking-tight">FACULTY MODE</p>
+                        <p class="text-sm font-semibold opacity-80 leading-relaxed">You are viewing this directory as faculty. You can reply directly to student reviews in the feedback section on the right to foster academic discussion.</p>
                     </div>
                 {% endif %}
             </div>
 
             <!-- Reviews List -->
             <div class="lg:col-span-2">
-                <h2 class="text-sm font-bold uppercase tracking-widest mb-8 border-b-2 border-retroDark dark:border-darkText pb-2">STUDENT FEEDBACK</h2>
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 border-b-2 border-retroDark dark:border-darkText pb-2 gap-4">
+                    <h2 class="text-sm font-bold uppercase tracking-widest">STUDENT FEEDBACK</h2>
+                    <form method="GET" action="/professor/{{ professor.id }}" class="flex gap-4 text-xs font-bold uppercase tracking-widest">
+                        <select name="filter" class="bg-transparent border-b border-retroDark dark:border-darkText focus:outline-none focus:border-accentRed py-1 cursor-pointer" onchange="this.form.submit()">
+                            <option value="" class="text-black">All Ratings</option>
+                            <option value="5" class="text-black" {% if filter_star == '5' %}selected{% endif %}>5 Stars</option>
+                            <option value="4" class="text-black" {% if filter_star == '4' %}selected{% endif %}>4 Stars</option>
+                            <option value="3" class="text-black" {% if filter_star == '3' %}selected{% endif %}>3 Stars</option>
+                            <option value="2" class="text-black" {% if filter_star == '2' %}selected{% endif %}>2 Stars</option>
+                            <option value="1" class="text-black" {% if filter_star == '1' %}selected{% endif %}>1 Star</option>
+                        </select>
+                        <select name="sort" class="bg-transparent border-b border-retroDark dark:border-darkText focus:outline-none focus:border-accentRed py-1 cursor-pointer" onchange="this.form.submit()">
+                            <option value="newest" class="text-black" {% if sort_by == 'newest' %}selected{% endif %}>Newest</option>
+                            <option value="highest" class="text-black" {% if sort_by == 'highest' %}selected{% endif %}>Highest Rated</option>
+                            <option value="lowest" class="text-black" {% if sort_by == 'lowest' %}selected{% endif %}>Lowest Rated</option>
+                        </select>
+                    </form>
+                </div>
+                
                 {% if reviews %}
-                    <div class="space-y-8">
+                    <div class="space-y-10">
                         {% for review in reviews %}
-                            <div class="flex gap-6 items-start group">
-                                <div class="flex-shrink-0 text-3xl font-black w-8 text-center text-accentRed">
-                                    {{ review.rating }}
-                                </div>
-                                <div>
-                                    <p class="text-lg md:text-xl font-medium leading-relaxed">{{ review.comment }}</p>
+                            <div class="group border-b border-retroDark/10 dark:border-darkText/10 pb-8 last:border-0 last:pb-0">
+                                <div class="flex gap-6 items-start">
+                                    <!-- Rating Number -->
+                                    <div class="flex-shrink-0 text-3xl font-black w-8 text-center text-accentRed">
+                                        {{ review.rating }}
+                                    </div>
+                                    
+                                    <div class="w-full">
+                                        <!-- Student Review Qualities (Replaced standard comment text) -->
+                                        <div class="flex flex-wrap gap-2 mt-1">
+                                            {% if review.qualities %}
+                                                {% for quality in review.qualities.split(',') %}
+                                                    <span class="px-2 py-1 bg-retroDark/10 dark:bg-darkText/10 text-[10px] font-black uppercase tracking-widest">{{ quality.strip() }}</span>
+                                                {% endfor %}
+                                            {% else %}
+                                                <span class="text-sm font-medium opacity-50 italic">No specific qualities selected.</span>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <!-- Display Faculty Reply if it exists -->
+                                        {% if review.faculty_reply %}
+                                            <div class="mt-5 p-5 border-l-4 border-accentRed bg-retroDark/5 dark:bg-white/5 relative">
+                                                <p class="text-[10px] font-black uppercase tracking-[0.2em] text-accentRed mb-2 opacity-80">FACULTY RESPONSE</p>
+                                                <p class="text-sm font-semibold opacity-90 leading-relaxed">{{ review.faculty_reply }}</p>
+                                            </div>
+                                            
+                                        <!-- Form for Faculty to reply if no reply exists yet -->
+                                        {% elif session.get('role') == 'faculty' %}
+                                            <div class="mt-5 border-t border-retroDark/10 dark:border-darkText/10 pt-4">
+                                                <form method="POST" action="/reply/{{ review.id }}" class="flex flex-col gap-3">
+                                                    <label class="text-[10px] font-black uppercase tracking-[0.2em] text-accentRed">Write a Response</label>
+                                                    <textarea name="reply_text" required rows="2" class="w-full px-4 py-3 bg-transparent border-2 border-retroDark/20 dark:border-darkText/20 focus:outline-none focus:border-accentRed dark:focus:border-accentRed font-semibold text-sm placeholder-retroDark/40 dark:placeholder-darkText/40 transition-colors" placeholder="Address the feedback..."></textarea>
+                                                    <button type="submit" class="self-start px-6 py-2 bg-retroDark dark:bg-darkText text-retroBeige dark:text-darkBg text-xs font-black uppercase tracking-widest hover:bg-accentRed dark:hover:bg-accentRed hover:text-white dark:hover:text-white transition-colors">
+                                                        Submit Reply
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% endif %}
+                                    </div>
                                 </div>
                             </div>
                         {% endfor %}
@@ -471,31 +550,40 @@ def logout():
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
-    # Enforce login: Check if user session exists
     if 'user' not in session:
         return redirect(url_for('login'))
         
     conn = get_db_connection()
     
-    # Handle adding a new professor (Restricted to students only)
     if request.method == 'POST' and session.get('role') == 'student':
-        name = request.form['name']
-        department = request.form['department']
+        name = request.form.get('name')
+        department = request.form.get('department')
+        bio = request.form.get('bio', '')  # Get the bio, default to empty string
         if name and department:
-            conn.execute('INSERT INTO professors (name, department) VALUES (?, ?)', (name, department))
+            conn.execute('INSERT INTO professors (name, department, bio) VALUES (?, ?, ?)', (name, department, bio))
             conn.commit()
         return redirect(url_for('index'))
     
-    # Handle search and listing
     search_query = request.args.get('search', '')
-    if search_query:
-        # Search by name (case-insensitive)
-        professors_db = conn.execute('SELECT * FROM professors WHERE name LIKE ?', ('%' + search_query + '%',)).fetchall()
-    else:
-        # List all
-        professors_db = conn.execute('SELECT * FROM professors').fetchall()
+    dept_filter = request.args.get('department', '')
     
-    # Calculate average rating and review count for each professor
+    # Fetch distinct departments for the dropdown
+    departments_db = conn.execute('SELECT DISTINCT department FROM professors ORDER BY department').fetchall()
+    departments = [d['department'] for d in departments_db]
+    
+    query = 'SELECT * FROM professors WHERE 1=1'
+    params = []
+    
+    if search_query:
+        query += ' AND name LIKE ?'
+        params.append('%' + search_query + '%')
+        
+    if dept_filter:
+        query += ' AND department = ?'
+        params.append(dept_filter)
+        
+    professors_db = conn.execute(query, params).fetchall()
+    
     professors_list = []
     for prof in professors_db:
         stats = conn.execute('SELECT AVG(rating), COUNT(id) FROM reviews WHERE professor_id = ?', (prof['id'],)).fetchone()
@@ -508,56 +596,92 @@ def index():
         professors_list.append(prof_dict)
         
     conn.close()
-    return render_template_string(HOME_TEMPLATE, professors=professors_list, search=search_query, session=session)
+    return render_template_string(HOME_TEMPLATE, professors=professors_list, search=search_query, departments=departments, selected_department=dept_filter, session=session)
 
 @app.route('/professor/<int:prof_id>', methods=['GET', 'POST'])
 def professor(prof_id):
-    # Enforce login: Check if user session exists
     if 'user' not in session:
         return redirect(url_for('login'))
         
     conn = get_db_connection()
     
-    # Handle submitting a new review (Restricted to students only)
     if request.method == 'POST' and session.get('role') == 'student':
-        rating = request.form['rating']
-        comment = request.form['comment']
-        if rating and comment:
-            conn.execute('INSERT INTO reviews (professor_id, rating, comment) VALUES (?, ?, ?)', (prof_id, rating, comment))
+        rating = request.form.get('rating')
+        # Grab all selected qualities from the form checkboxes and join them into a string
+        qualities = ', '.join(request.form.getlist('qualities'))
+        if rating:
+            conn.execute('INSERT INTO reviews (professor_id, rating, qualities) VALUES (?, ?, ?)', (prof_id, rating, qualities))
             conn.commit()
         return redirect(url_for('professor', prof_id=prof_id))
     
-    # Fetch professor details
     prof = conn.execute('SELECT * FROM professors WHERE id = ?', (prof_id,)).fetchone()
     
-    # Fetch reviews
-    reviews = conn.execute('SELECT * FROM reviews WHERE professor_id = ? ORDER BY id DESC', (prof_id,)).fetchall()
+    # Filtering and Sorting Logic
+    sort_by = request.args.get('sort', 'newest')
+    filter_star = request.args.get('filter', '')
     
-    # Calculate average rating
+    query = 'SELECT * FROM reviews WHERE professor_id = ?'
+    params = [prof_id]
+    
+    if filter_star and filter_star.isdigit():
+        query += ' AND rating = ?'
+        params.append(int(filter_star))
+        
+    if sort_by == 'highest':
+        query += ' ORDER BY rating DESC, id DESC'
+    elif sort_by == 'lowest':
+        query += ' ORDER BY rating ASC, id DESC'
+    else: # newest default
+        query += ' ORDER BY id DESC'
+        
+    reviews = conn.execute(query, params).fetchall()
+    
     avg = conn.execute('SELECT AVG(rating) FROM reviews WHERE professor_id = ?', (prof_id,)).fetchone()[0]
     avg_rating = round(avg, 1) if avg else None
     
-    # Calculate chart data (count of 5s, 4s, 3s, 2s, 1s)
+    # Recalculate chart specifically with ALL reviews, ignoring the filter
+    all_reviews = conn.execute('SELECT * FROM reviews WHERE professor_id = ?', (prof_id,)).fetchall()
     rating_counts = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0}
-    for r in reviews:
+    for r in all_reviews:
         if r['rating'] in rating_counts:
             rating_counts[r['rating']] += 1
             
     chart_data = [rating_counts[5], rating_counts[4], rating_counts[3], rating_counts[2], rating_counts[1]]
     
     conn.close()
-    return render_template_string(PROF_TEMPLATE, professor=prof, reviews=reviews, avg_rating=avg_rating, chart_data=chart_data, session=session)
+    return render_template_string(PROF_TEMPLATE, professor=prof, reviews=reviews, avg_rating=avg_rating, chart_data=chart_data, sort_by=sort_by, filter_star=filter_star, session=session)
 
+# New Route to handle Faculty replies
+@app.route('/reply/<int:review_id>', methods=['POST'])
+def reply_review(review_id):
+    # Ensure only faculty can reply
+    if session.get('role') != 'faculty':
+        return redirect(url_for('index'))
+        
+    reply_text = request.form.get('reply_text', '').strip()
+    if not reply_text:
+        return redirect(request.referrer or url_for('index'))
+        
+    conn = get_db_connection()
+    
+    # Retrieve the review to find out which professor page to redirect back to
+    review = conn.execute('SELECT professor_id FROM reviews WHERE id = ?', (review_id,)).fetchone()
+    
+    if review:
+        # Update the database with the faculty's reply
+        conn.execute('UPDATE reviews SET faculty_reply = ? WHERE id = ?', (reply_text, review_id))
+        conn.commit()
+        prof_id = review['professor_id']
+        conn.close()
+        return redirect(url_for('professor', prof_id=prof_id))
+        
+    conn.close()
+    return redirect(url_for('index'))
 
-# ==========================================
-# MAIN EXECUTION
-# ==========================================
 if __name__ == '__main__':
-    # Initialize the database file when the app starts
     init_db()
     print("\n" + "="*50)
     print("🎓 VCET Profrate is starting up!")
     print("Open your browser and go to: http://127.0.0.1:5000")
     print("="*50 + "\n")
-    # Run the web server
     app.run(debug=True, port=5000)
